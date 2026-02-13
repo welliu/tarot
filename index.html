@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮 塔罗占卜</title>
+    <style>
+        :root {
+            --bg-primary: linear-gradient(135deg, #fef9f3 0%, #fdf2e9 100%);
+            --bg-secondary: #fff;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --text-muted: #999;
+            --accent: #e74c3c;
+            --border-color: #eee;
+            --input-bg: #fef9f3;
+        }
+        [data-theme="dark"] {
+            --bg-primary: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            --bg-secondary: #252542;
+            --text-primary: #f0f0f0;
+            --text-secondary: #b0b0c0;
+            --text-muted: #888;
+            --accent: #ff6b9d;
+            --border-color: #3a3a5a;
+            --input-bg: #1a1a2e;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            color: var(--text-primary);
+            transition: all 0.3s;
+        }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+        }
+        header h1 { font-size: 24px; color: var(--accent); }
+        header p { color: var(--text-muted); font-size: 14px; }
+        .theme-toggle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid var(--border-color);
+            background: var(--bg-secondary);
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .deck-section {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .question-input { margin-bottom: 20px; }
+        .question-input label {
+            display: block;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-align: center;
+        }
+        .question-input input {
+            width: 100%;
+            padding: 14px 20px;
+            border: 2px dashed var(--accent);
+            border-radius: 12px;
+            font-size: 16px;
+            text-align: center;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+        }
+        .deck-visual {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            perspective: 1000px;
+        }
+        .deck-stack {
+            position: relative;
+            width: 140px;
+            height: 210px;
+            cursor: pointer;
+        }
+        .deck-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s;
+        }
+        .deck-card-back:hover { transform: translateY(-5px); }
+        .deck-icon { font-size: 50px; }
+        .music-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        .music-toggle.playing { animation: pulse-music 2s ease-in-out infinite; }
+        @keyframes pulse-music {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(231, 76, 60, 0); }
+        }
+        .draw-animation {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            height: 300px;
+            position: relative;
+        }
+        .draw-animation.active { display: flex; }
+        .spinning-card {
+            position: absolute;
+            width: 160px;
+            height: 240px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 70px;
+        }
+        .energy-ring {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border: 3px solid rgba(231, 76, 60, 0.3);
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        .energy-ring:nth-child(2) { animation-delay: 0.5s; width: 280px; height: 280px; }
+        .energy-ring:nth-child(3) { animation-delay: 1s; width: 360px; height: 360px; }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        .loading-text {
+            position: absolute;
+            bottom: 40px;
+            font-size: 16px;
+            color: var(--accent);
+            animation: fadeInOut 1.5s ease-in-out infinite;
+        }
+        @keyframes fadeInOut { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+        .deck-info { text-align: center; }
+        .deck-info .count { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+        .layout-selector { margin: 20px 0; }
+        .layout-selector h3 {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .layouts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .layout-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .layout-btn.active { border-color: var(--accent); color: var(--accent); background: var(--input-bg); }
+        .draw-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .draw-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4); }
+        .results { display: none; }
+        .results.show { display: block; }
+        .result-card {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            animation: slideIn 0.6s ease-out;
+        }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .card-position {
+            font-size: 12px;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .card-visual { display: flex; justify-content: center; margin: 20px 0; }
+        .tarot-card {
+            width: 200px;
+            height: 300px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.8s;
+        }
+        .tarot-card.flipped { transform: rotateY(180deg); }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-front { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-back {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            transform: rotateY(180deg);
+        }
+        .card-back::before {
+            content: '';
+            position: absolute;
+            width: 90%;
+            height: 95%;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+        }
+        .card-back-icon { font-size: 70px; }
+        .tarot-card.reversed .card-front { transform: rotateY(180deg); }
+        .tarot-card.reversed .card-back { transform: rotateY(360deg); }
+        .card-details { text-align: center; }
+        .card-details h3 { font-size: 22px; margin-bottom: 6px; }
+        .card-name-en { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+        .card-keywords { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+        .keyword {
+            padding: 6px 14px;
+            background: var(--input-bg);
+            border: 1px solid var(--accent);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--accent);
+        }
+        .card-meaning {
+            background: var(--input-bg);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: left;
+        }
+        .card-meaning h4 { font-size: 14px; margin-bottom: 10px; }
+        .card-meaning p { font-size: 14px; color: var(--text-secondary); line-height: 1.8; }
+        .user-question-display {
+            background: linear-gradient(135deg, var(--input-bg) 0%, var(--bg-secondary) 100%);
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .user-question-display .label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+        .user-question-display .question { font-size: 18px; font-weight: 500; }
+        .interpretations { display: none; }
+        .interpretations.show { display: block; }
+        .interpret-toggle {
+            width: 100%;
+            padding: 14px;
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 16px;
+        }
+        .interpret-toggle:hover { border-color: var(--accent); color: var(--accent); }
+        .spread-info {
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .spread-info h2 { font-size: 18px; text-align: center; margin-bottom: 8px; }
+        .spread-info p { font-size: 14px; color: var(--text-muted); text-align: center; }
+        .spread-interpretation {
+            background: linear-gradient(135deg, #fef9f3 0%, #fff5f5 100%);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        [data-theme="dark"] .spread-interpretation { background: linear-gradient(135deg, #252542 0%, #1a1a2e 100%); }
+        .spread-interpretation h3 { font-size: 16px; color: var(--accent); margin-bottom: 12px; }
+        .spread-interpretation p { font-size: 14px; color: var(--text-secondary); line-height: 1.8; }
+        .share-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #ff6b9d 0%, #ff8a65 100%);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .reset-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 16px;
+        }
+        .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .tips { background: #fff3e0; border-radius: 12px; padding: 16px; margin-top: 20px; font-size: 13px; color: var(--text-secondary); }
+        [data-theme="dark"] .tips { background: rgba(255, 179, 71, 0.1); }
+        .tips strong { color: var(--accent); }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>🔮 塔罗占卜</h1>
+                <p>静下心来，抽取你的牌卡</p>
+            </div>
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙</button>
+        </header>
+
+        <div class="deck-section">
+            <div class="question-input">
+                <label>✨ 心中默念你的问题</label>
+                <input type="text" id="userQuestion" placeholder="例：我的感情运势如何？" maxlength="50">
+            </div>
+
+            <div class="deck-visual" id="deckVisual">
+                <div class="deck-stack" onclick="drawCards()">
+                    <div class="deck-card-back">
+                        <span class="deck-icon">🔮</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="draw-animation" id="drawAnimation">
+                <div class="energy-ring"></div>
+                <div class="energy-ring"></div>
+                <div class="energy-ring"></div>
+                <div class="spinning-card" id="spinningCard">
+                    <div class="card-inner">🃏</div>
+                </div>
+                <div class="loading-text" id="loadingText">正在连接宇宙能量...</div>
+            </div>
+
+            <div class="deck-info">
+                <p class="count">剩余牌数: <span id="deckCount">22</span></p>
+            </div>
+
+            <div class="layout-selector">
+                <h3>选择牌阵</h3>
+                <div class="layouts">
+                    <button class="layout-btn active" onclick="setLayout('three')">🔮 过去-现在-未来</button>
+                    <button class="layout-btn" onclick="setLayout('cross')">✨ 圣三角</button>
+                    <button class="layout-btn" onclick="setLayout('single')">💫 单张牌</button>
+                </div>
+            </div>
+
+            <button class="draw-btn" onclick="drawCards()" id="drawBtn">抽取牌卡</button>
+        </div>
+
+        <div class="results" id="results">
+            <div class="user-question-display" id="questionDisplay">
+                <div class="label">✨ 你的问题</div>
+                <div class="question" id="displayQuestion"></div>
+            </div>
+
+            <div class="spread-info">
+                <h2 id="spreadTitle">过去-现在-未来</h2>
+                <p id="spreadDesc">三张牌揭示你的人生轨迹</p>
+            </div>
+
+            <div class="spread-interpretation">
+                <h3>🔮 整体解读</h3>
+                <p id="spreadText"></p>
+            </div>
+
+            <div id="cardsContainer"></div>
+
+            <div class="tips">
+                <strong>💡 提示：</strong>牌卡解读仅供参考，真正的答案在你心中。
+            </div>
+
+            <button class="share-btn" onclick="shareResult()">📤 生成分享图</button>
+            <button class="reset-btn" onclick="resetDeck()">重新抽牌</button>
+        </div>
+    </div>
+
+    <button class="music-toggle" onclick="toggleMusic()" id="musicBtn">🎵</button>
+    <canvas id="shareCanvas" style="display:none;"></canvas>
+
+    <script>
+        const tarotCards = [
+            { id: 0, name: "愚者", nameEn: "The Fool", icon: "🃏", keywords: ["开始", "冒险", "纯真"], meaning: "一个新的开始，充满可能性和机会。", upright: "新的开始、冒险、纯真、信任", reversed: "冲动、盲目、过度自信" },
+            { id: 1, name: "魔术师", nameEn: "The Magician", icon: "🎭", keywords: ["创造", "行动", "技巧"], meaning: "你拥有实现目标所需的一切资源。", upright: "创造力、行动力、技能", reversed: "欺骗、缺乏计划" },
+            { id: 2, name: "女祭司", nameEn: "The High Priestess", icon: "👸", keywords: ["直觉", "智慧", "秘密"], meaning: "倾听你的直觉和内在智慧。", upright: "直觉、智慧、神秘", reversed: "压抑直觉、表面化" },
+            { id: 3, name: "皇后", nameEn: "The Empress", icon: "👑", keywords: ["丰盛", "母性", "创造力"], meaning: "充满创造力和丰盛的时期。", upright: "丰盛、繁荣、母性", reversed: "创造力受阻、依赖" },
+            { id: 4, name: "皇帝", nameEn: "The Emperor", icon: "👨‍⚖️", keywords: ["权威", "结构", "稳定"], meaning: "建立秩序和结构的时候。", upright: "权威、领导、稳定", reversed: "僵化、专制" },
+            { id: 5, name: "教皇", nameEn: "The Hierophant", icon: "🏛️", keywords: ["信仰", "传统", "指导"], meaning: "寻求传统智慧和导师指导。", upright: "信仰、传统、智慧", reversed: "质疑传统、反叛" },
+            { id: 6, name: "恋人", nameEn: "The Lovers", icon: "💑", keywords: ["爱情", "选择", "和谐"], meaning: "面临重要的选择。", upright: "爱情、选择、和谐", reversed: "失衡、冲突" },
+            { id: 7, name: "战车", nameEn: "The Chariot", icon: "🐎", keywords: ["意志", "胜利", "控制"], meaning: "用意志力克服障碍。", upright: "意志力、胜利、勇气", reversed: "失控、方向迷失" },
+            { id: 8, name: "力量", nameEn: "Strength", icon: "🦁", keywords: ["勇气", "耐心", "内在力量"], meaning: "温和而坚定地面对挑战。", upright: "勇气、耐心、力量", reversed: "虚弱、失控" },
+            { id: 9, name: "隐者", nameEn: "The Hermit", icon: "🧙‍♂️", keywords: ["内省", "寻找", "独处"], meaning: "进行自我反省。", upright: "内省、独处、智慧", reversed: "孤立、逃避" },
+            { id: 10, name: "命运之轮", nameEn: "Wheel of Fortune", icon: "🎡", keywords: ["转折", "命运", "机会"], meaning: "迎接新的机遇。", upright: "转折、机遇、运气", reversed: "时机不佳、延迟" },
+            { id: 11, name: "正义", nameEn: "Justice", icon: "⚖️", keywords: ["公平", "真相", "因果"], meaning: "真相终将大白。", upright: "公平、因果、诚实", reversed: "不公、偏见" },
+            { id: 12, name: "倒吊人", nameEn: "The Hanged Man", icon: "🧘", keywords: ["牺牲", "等待", "新视角"], meaning: "从不同角度看问题。", upright: "牺牲、等待、视角", reversed: "固执、拒绝等待" },
+            { id: 13, name: "死神", nameEn: "Death", icon: "💀", keywords: ["结束", "转变", "重生"], meaning: "拥抱变化，放下过去。", upright: "结束、转变、重生", reversed: "抗拒改变、僵局" },
+            { id: 14, name: "节制", nameEn: "Temperance", icon: "🧘‍♀️", keywords: ["平衡", "调和", "耐心"], meaning: "在生活中寻找平衡。", upright: "平衡、调和、耐心", reversed: "失衡、极端" },
+            { id: 15, name: "恶魔", nameEn: "The Devil", icon: "😈", keywords: ["束缚", "欲望", "物质"], meaning: "检查过度沉溺的地方。", upright: "束缚、欲望", reversed: "释放、打破束缚" },
+            { id: 16, name: "塔", nameEn: "The Tower", icon: "🗼", keywords: ["突变", "解放", "破灭"], meaning: "带来释放和重新建立的机会。", upright: "突变、解放", reversed: "避免灾难" },
+            { id: 17, name: "星星", nameEn: "The Star", icon: "⭐", keywords: ["希望", "疗愈", "灵感"], meaning: "这是一段疗愈的时期。", upright: "希望、疗愈", reversed: "失望、失去希望" },
+            { id: 18, name: "月亮", nameEn: "The Moon", icon: "🌙", keywords: ["幻觉", "直觉", "梦境"], meaning: "信任你的直觉。", upright: "直觉、梦境", reversed: "看清真相" },
+            { id: 19, name: "太阳", nameEn: "The Sun", icon: "☀️", keywords: ["快乐", "成功", "生命力"], meaning: "充满活力和快乐的时期。", upright: "快乐、成功", reversed: "不快乐、失败" },
+            { id: 20, name: "审判", nameEn: "Judgement", icon: "📯", keywords: ["觉醒", "召唤", "原谅"], meaning: "面对过去，做出改变。", upright: "觉醒、原谅", reversed: "拒绝觉醒" },
+            { id: 21, name: "世界", nameEn: "The World", icon: "🌍", keywords: ["完成", "成就", "整体"], meaning: "一个循环的完成。", upright: "完成、圆满", reversed: "未完成、停滞" }
+        ];
+
+        const cardGradients = [
+            "linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)",
+            "linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)",
+            "linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)",
+            "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)",
+            "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+            "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+            "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
+            "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)",
+            "linear-gradient(135deg, #fa709a 0%, #fee140 100%)",
+            "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)",
+            "linear-gradient(135deg, #d299c2 0%, #fef9d7 100%)",
+            "linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)",
+            "linear-gradient(135deg, #fddb92 0%, #d1fdff 100%)",
+            "linear-gradient(135deg, #9890e3 0%, #b1f4cf 100%)",
+            "linear-gradient(135deg, #ebc0fd 0%, #d9ded8 100%)",
+            "linear-gradient(135deg, #96fbc4 0%, #f9f586 100%)",
+            "linear-gradient(135deg, #cd9cf2 0%, #f6f3ff 100%)",
+            "linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)",
+            "linear-gradient(135deg, #f5f7fa 0%, #b8c6db 100%)",
+            "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)",
+            "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+            "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)"
+        ];
+
+        const layouts = {
+            three: { name: "过去-现在-未来", desc: "三张牌揭示你的人生轨迹", positions: ["过去", "现在", "未来"], cardCount: 3, interpretation: "这三张牌形成了一个完整的时间线：过去的经历塑造了现在的你，而现在的选择将决定你的未来方向。" },
+            cross: { name: "圣三角", desc: "经典问题牌阵", positions: ["问题核心", "阻碍", "助力", "环境", "结果"], cardCount: 5, interpretation: "这张牌阵从多个角度分析你的问题：核心是什么，面临什么困难，有什么帮助，处在什么环境，最终结果如何。" },
+            single: { name: "单张牌", desc: "简单直接的答案", positions: ["今日指引"], cardCount: 1, interpretation: "一张牌代表当下的宇宙讯息，简明而有力地回应你的问题。" }
+        };
+
+        const loadingTexts = ["正在连接宇宙能量...", "牌卡正在洗牌...", "倾听你的心声...", "答案即将浮现..."];
+
+        // 备用音乐源
+        const musicSources = [
+            "https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3",
+            "https://cdn.pixabay.com/download/audio/2022/02/07/audio_12e164e521.mp3"
+        ];
+
+        let currentLayout = 'three';
+        let remainingCards = [...tarotCards];
+        let drawnCards = [];
+        let audio = null;
+        let isPlaying = false;
+        let musicIndex = 0;
+
+        function toggleTheme() {
+            const body = document.body;
+            const btn = document.getElementById('themeBtn');
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.removeAttribute('data-theme');
+                btn.textContent = '🌙';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                btn.textContent = '☀️';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.setAttribute('data-theme', 'dark');
+            document.getElementById('themeBtn').textContent = '☀️';
+        }
+
+        function toggleMusic() {
+            const btn = document.getElementById('musicBtn');
+            if (isPlaying) {
+                if (audio) { audio.pause(); audio = null; }
+                btn.classList.remove('playing');
+                btn.textContent = '🎵';
+                isPlaying = false;
+            } else {
+                playNextMusic();
+            }
+        }
+
+        function playNextMusic() {
+            const btn = document.getElementById('musicBtn');
+            if (audio) { audio.pause(); audio = null; }
+            
+            audio = new Audio(musicSources[musicIndex]);
+            audio.loop = true;
+            audio.volume = 0.3;
+            
+            audio.play().then(() => {
+                btn.classList.add('playing');
+                btn.textContent = '🔊';
+                isPlaying = true;
+            }).catch(() => {
+                musicIndex = (musicIndex + 1) % musicSources.length;
+                if (musicIndex < 2) {
+                    playNextMusic();
+                } else {
+                    btn.textContent = '🎵';
+                }
+            });
+        }
+
+        function setLayout(layout) {
+            currentLayout = layout;
+            document.querySelectorAll('.layout-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            resetDeck();
+        }
+
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function drawCards() {
+            const question = document.getElementById('userQuestion').value.trim();
+            const layout = layouts[currentLayout];
+            const btn = document.getElementById('drawBtn');
+            
+            if (remainingCards.length < layout.cardCount) {
+                alert('牌不够了，请重新开始！');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '正在抽取...';
+
+            document.getElementById('deckVisual').classList.add('hidden');
+            document.getElementById('drawAnimation').classList.add('active');
+            document.getElementById('loadingText').textContent = loadingTexts[Math.floor(Math.random() * loadingTexts.length)];
+
+            const spinningCard = document.getElementById('spinningCard');
+            let rotation = 0;
+            const spinInterval = setInterval(() => {
+                rotation += 180;
+                spinningCard.style.transform = 'rotate(' + rotation + 'deg)';
+            }, 200);
+
+            setTimeout(() => {
+                clearInterval(spinInterval);
+                remainingCards = shuffle(remainingCards);
+                drawnCards = remainingCards.slice(0, layout.cardCount);
+                remainingCards = remainingCards.slice(layout.cardCount);
+                document.getElementById('deckCount').textContent = remainingCards.length;
+
+                drawnCards = drawnCards.map((card, index) => ({
+                    ...card,
+                    isReversed: Math.random() < 0.2,
+                    position: layout.positions[index],
+                    gradient: cardGradients[card.id]
+                }));
+
+                document.getElementById('drawAnimation').classList.remove('active');
+                
+                if (question) {
+                    document.getElementById('displayQuestion').textContent = question;
+                    document.getElementById('questionDisplay').style.display = 'block';
+                } else {
+                    document.getElementById('questionDisplay').style.display = 'none';
+                }
+
+                displayResults(layout);
+                btn.disabled = false;
+                btn.textContent = '再次抽取';
+            }, 2500);
+        }
+
+        function displayResults(layout) {
+            document.getElementById('spreadTitle').textContent = layout.name;
+            document.getElementById('spreadDesc').textContent = layout.desc;
+            document.getElementById('spreadText').textContent = layout.interpretation;
+
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = drawnCards.map((card, index) => 
+                '<div class="result-card" style="animation-delay:' + (index * 0.2) + 's">' +
+                '<div class="card-position">' + card.position + '</div>' +
+                '<div class="card-visual">' +
+                '<div class="tarot-card ' + (card.isReversed ? 'reversed' : '') + '" id="tarot-' + index + '">' +
+                '<div class="card-face card-front" style="background:' + card.gradient + '">' +
+                '<svg viewBox="0 0 200 300"><text x="100" y="150" text-anchor="middle" font-size="60">' + card.icon + '</text><text x="100" y="250" text-anchor="middle" font-size="14" fill="rgba(0,0,0,0.5)">' + card.nameEn + '</text></svg>' +
+                '</div>' +
+                '<div class="card-face card-back"><span class="card-back-icon">' + card.icon + '</span></div>' +
+                '</div></div>' +
+                '<div class="card-details">' +
+                '<h3>' + card.name + (card.isReversed ? ' (逆位)' : '') + '</h3>' +
+                '<div class="card-name-en">' + card.nameEn + '</div>' +
+                '<div class="card-keywords">' + card.keywords.map(k => '<span class="keyword">' + k + '</span>').join('') + '</div>' +
+                '<div class="card-meaning"><h4>' + (card.isReversed ? '🔄 逆位解读' : '💫 正位解读') + '</h4><p>' + (card.isReversed ? card.reversed : card.meaning) + '</p></div>' +
+                '<button class="interpret-toggle" onclick="toggleInterpret(' + index + ')">📖 点击展开详细解读</button>' +
+                '<div class="interpretations" id="interpret-' + index + '">' +
+                '<div class="card-meaning" style="margin-top:12px"><h4>🔍 深层含义</h4><p>' + getDeepInterpretation(card, card.position) + '</p></div>' +
+                '</div></div></div>'
+            ).join('');
+
+            document.getElementById('results').classList.add('show');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+
+            drawnCards.forEach((_, index) => {
+                setTimeout(() => {
+                    document.getElementById('tarot-' + index).classList.add('flipped');
+                }, index * 300 + 500);
+            });
+        }
+
+        function getDeepInterpretation(card, position) {
+            const positionGuidance = {
+                "过去": "这张牌代表过去的经历或影响，它塑造了现在的你。",
+                "现在": "这是你目前的状态或面临的情况，值得关注。",
+                "未来": "这是可能的发展方向。",
+                "问题核心": "这是你问题的本质所在。",
+                "阻碍": "需要克服的困难。",
+                "助力": "可以借助的力量或资源。",
+                "环境": "影响你情况的外在因素。",
+                "结果": "最可能的结局。",
+                "今日指引": "今天需要注意的重点。"
+            };
+            return '在「' + position + '」位置上，' + (positionGuidance[position] || '') + ' ' + card.name + '以独特的方式回应你的问题。记住，塔罗牌是镜子，映照的是你内在的智慧。';
+        }
+
+        function toggleInterpret(index) {
+            const el = document.getElementById('interpret-' + index);
+            const btn = el.previousElementSibling;
+            el.classList.toggle('show');
+            btn.textContent = el.classList.contains('show') ? '📖 点击收起' : '📖 点击展开详细解读';
+        }
+
+        function resetDeck() {
+            remainingCards = [...tarotCards];
+            drawnCards = [];
+            document.getElementById('deckCount').textContent = remainingCards.length;
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('drawBtn').textContent = '抽取牌卡';
+            document.getElementById('deckVisual').classList.remove('hidden');
+            document.getElementById('drawAnimation').classList.remove('active');
+            document.getElementById('userQuestion').value = '';
+        }
+
+        function shareResult() {
+            const question = document.getElementById('displayQuestion').textContent;
+            const canvas = document.getElementById('shareCanvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = 400;
+            canvas.height = 600;
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 600);
+            gradient.addColorStop(0, '#fef9f3');
+            gradient.addColorStop(1, '#fdf2e9');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 400, 600);
+
+            ctx.fillStyle = '#e74c3c';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🔮 塔罗占卜', 200, 50);
+
+            if (question) {
+                ctx.fillStyle = '#666';
+                ctx.font = '14px sans-serif';
+                ctx.fillText('你的问题', 200, 85);
+                ctx.fillStyle = '#333';
+                ctx.font = '16px sans-serif';
+                ctx.fillText(question.substring(0, 20) + (question.length > 20 ? '...' : ''), 200, 110);
+            }
+
+            const card = drawnCards[0];
+            if (card) {
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 22px sans-serif';
+                ctx.fillText(card.name + (card.isReversed ? ' (逆位)' : ''), 200, 250);
+                ctx.fillStyle = '#e74c3c';
+                ctx.font = '14px sans-serif';
+                ctx.fillText(card.keywords.join(' | '), 200, 280);
+                ctx.fillStyle = '#666';
+                ctx.font = '14px sans-serif';
+                const meaning = card.isReversed ? card.reversed : card.meaning;
+                ctx.fillText(meaning.substring(0, 50) + (meaning.length > 50 ? '...' : ''), 200, 320);
+            }
+
+            ctx.fillStyle = '#999';
+            ctx.font = '12px sans-serif';
+            ctx.fillText('✨ 塔罗占卜小程序', 200, 570);
+
+            const link = document.createElement('a');
+            link.download = 'tarot-result.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+    </script>
+</body>
+</html>
